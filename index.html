@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Help Me Spend</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--tx:#1c2420;--mu:#68736c;--ac:#1f8a5b;--wn:#c0392b;--am:#b7791f;--bd:#e2e6e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--card:#1b221f;--tx:#e8eeea;--mu:#9aa69f;--ac:#3cc88a;--wn:#ef7b6e;--am:#e0b04f;--bd:#2c3631;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121715;--card:#1b221f;--tx:#e8eeea;--mu:#9aa69f;--ac:#3cc88a;--wn:#ef7b6e;--am:#e0b04f;--bd:#2c3631;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:4px 0 14px}h2{font-size:1.05rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+input,select,button{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);min-width:0}
+button{background:var(--ac);color:#fff;border:0;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--mu);border:1px solid var(--bd);font-weight:400}
+label{font-size:.8rem;color:var(--mu);display:block;margin-bottom:3px}
+.big{font-size:2rem;font-weight:700}.mu{color:var(--mu);font-size:.9rem}
+.bar{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--ac)}
+.tip{border-left:4px solid var(--am);padding:8px 10px;margin:8px 0;background:var(--bg);border-radius:6px}
+.tip.bad{border-color:var(--wn)}.tip.ok{border-color:var(--ac)}
+.tx{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--bd);align-items:center}
+.tx img{width:34px;height:34px;object-fit:cover;border-radius:6px;margin-right:8px}
+.tag{font-size:.7rem;padding:1px 6px;border-radius:8px;border:1px solid var(--bd);color:var(--mu)}
+textarea{width:100%;height:120px;display:none;margin-top:8px;font:12px monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px}
+</style></head><body><main>
+<h1>💸 Help Me Spend</h1>
+
+<div class="card"><h2>Your month</h2>
+<div class="row"><div><label>Monthly income (R)</label><input id="inc" type="number" inputmode="decimal" min="0"></div>
+<div><label>Goal name</label><input id="gn" placeholder="e.g. Laptop"></div>
+<div><label>Goal target (R)</label><input id="gt" type="number" inputmode="decimal" min="0"></div>
+<div><label>Already saved (R)</label><input id="gs" type="number" inputmode="decimal" min="0"></div></div></div>
+
+<div class="card"><div class="mu">Left to spend this month</div><div class="big" id="left">R0</div>
+<div class="mu" id="sub"></div><div class="bar"><i id="bar" style="width:0"></i></div>
+<div class="mu" id="goalTxt"></div></div>
+
+<div class="card"><h2>Add a purchase</h2>
+<div class="row"><div><label>Amount (R)</label><input id="amt" type="number" inputmode="decimal" min="0" step="0.01"></div>
+<div><label>What was it? (e.g. Uber, Woolies)</label><input id="note"></div>
+<div><label>Category</label><select id="cat"></select></div></div>
+<div class="row" style="margin-top:8px"><div><label>Receipt photo (optional)</label><input id="rc" type="file" accept="image/*" capture="environment"></div>
+<div style="align-self:end"><button id="add">Add &amp; deduct</button></div></div>
+<div class="mu" style="margin-top:6px">Tip: snap the receipt, then type the total. Photos stay on your device.</div></div>
+
+<div class="card"><h2>Can I afford this?</h2><div class="row"><div><label>Price (R)</label><input id="afa" type="number" inputmode="decimal" min="0"></div><div style="align-self:end"><button id="af">Check</button></div></div><div id="afr" class="mu" style="margin-top:8px"></div></div>
+<div class="card"><h2>Advice from your spending</h2><div id="adv"></div></div>
+<div class="card"><h2>Where it goes</h2><div id="cats"></div></div>
+<div class="card"><h2>Category budgets</h2><div class="row"><div><label>Category</label><select id="bc"></select></div><div><label>Monthly limit (R, 0 removes)</label><input id="bv" type="number" inputmode="decimal" min="0"></div><div style="align-self:end"><button id="bs">Set budget</button></div></div><div id="bl" style="margin-top:8px"></div></div>
+<div class="card"><h2>Recurring bills &amp; subscriptions</h2><div class="row"><div><label>Name</label><input id="rn"></div><div><label>Amount (R)</label><input id="ram" type="number" inputmode="decimal" min="0"></div><div><label>Category</label><select id="rcat"></select></div><div><label>Day of month</label><input id="rd" type="number" min="1" max="28" value="1"></div></div><div style="margin:8px 0"><button id="ra">Add recurring</button></div><div id="rl"></div><div class="mu">Added automatically each month once that day arrives.</div></div>
+<div class="card"><h2>Last 6 months</h2><div id="tr" style="display:flex;gap:6px"></div></div>
+<div class="card"><h2>History</h2><div id="list"></div>
+<div style="margin-top:10px"><button id="ex">Export CSV</button> <button class="g" id="clr">Clear all data</button><textarea id="csv" readonly></textarea></div></div>
+<div class="mu" style="text-align:center;padding-bottom:20px">Your data is saved only in this browser.</div>
+</main>
+<script>
+var CATS={"Groceries":1,"Transport":1,"Bills & rent":1,"Health":1,"Airtime & data":1,"Eating out":0,"Takeaways":0,"Entertainment":0,"Shopping":0,"Subscriptions":0,"Other":0};
+var TIPS={"Eating out":"Plan one cheap meal out per week, not several.","Takeaways":"Cook in batches on Sunday so you don’t order when tired.","Shopping":"Wait 48 hours before buying anything that isn’t a need.","Entertainment":"Pick free or low-cost options for half your outings.","Subscriptions":"Cancel any subscription you haven’t used in 30 days.","Transport":"Split rides or use cheaper transport on regular routes.","Groceries":"Buy with a list and compare unit prices.","Other":"Give ‘Other’ spending a real category so you can track it."};
+var S={inc:0,gn:"",gt:0,gs:0,tx:[],bud:{},rec:[],done:{}};
+function ld(){try{var r=localStorage.getItem("hms1");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}}
+function sv(){try{localStorage.setItem("hms1",JSON.stringify(S))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function R(n){return "R"+Math.round(n).toLocaleString("en-ZA")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var ym=new Date().toISOString().slice(0,7);
+function mt(){return S.tx.filter(function(t){return t.d.slice(0,7)==ym})}
+function render(){
+ var m=mt(),sp=m.reduce(function(a,t){return a+t.a},0),inc=+S.inc||0,left=inc-sp;
+ var now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),dl=dim-now.getDate()+1;
+ $("left").textContent=(left<0?"-":"")+R(Math.abs(left));$("left").style.color=left<0?"var(--wn)":"";
+ $("sub").textContent="Spent "+R(sp)+" of "+R(inc)+(inc&&left>0?" · about "+R(left/dl)+" a day for the next "+dl+" days":"");
+ $("bar").style.width=inc?Math.min(100,sp/inc*100)+"%":"0";$("bar").style.background=sp>inc?"var(--wn)":"var(--ac)";
+ var gt=+S.gt||0,gs=+S.gs||0,gtxt="";
+ if(gt){var pc=Math.min(100,gs/gt*100);gtxt="🎯 "+(S.gn||"Goal")+": "+R(gs)+" of "+R(gt)+" ("+Math.round(pc)+"%)";
+  var ms=Math.max(0,left);if(ms>0&&gs<gt)gtxt+=" · saving what’s left this month would get you there in about "+Math.ceil((gt-gs)/ms)+" month(s)."}
+ $("goalTxt").textContent=gtxt;
+ // categories
+ var by={};m.forEach(function(t){by[t.c]=(by[t.c]||0)+t.a});
+ var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+ $("cats").innerHTML=keys.length?keys.map(function(k){var p=sp?by[k]/sp*100:0;return "<div style='display:flex;justify-content:space-between'><span>"+esc(k)+" <span class='tag'>"+(CATS[k]?"need":"want")+"</span></span><b>"+R(by[k])+(S.bud[k]?" / "+R(S.bud[k]):"")+"</b></div><div class='bar'><i style='width:"+p+"%;background:"+(CATS[k]?"var(--ac)":"var(--am)")+"'></i></div>"}).join(""):"<span class='mu'>Nothing yet. Add your first purchase.</span>";
+ // advice
+ var A=[],wants=0;keys.forEach(function(k){if(!CATS[k])wants+=by[k]});
+ if(!m.length)A.push(["","Add purchases and I’ll start spotting patterns. Set your income and goal first."]);
+ if(inc&&sp>inc)A.push(["bad","You’ve spent "+R(sp-inc)+" more than you earn this month. Pause all ‘want’ spending until next month."]);
+ if(inc&&wants/inc>0.3)A.push(["bad","Wants (fun, food out, shopping) are "+Math.round(wants/inc*100)+"% of your income. A healthy cap is about 30%. Trimming to 30% frees "+R(wants-inc*0.3)+"."]);
+ else if(inc&&m.length&&sp<=inc)A.push(["ok","Your wants are within a healthy range so far. Keep it up."]);
+ if(keys[0]&&TIPS[keys[0]]&&by[keys[0]]/Math.max(sp,1)>0.35)A.push(["","Your biggest category is "+keys[0]+" ("+R(by[keys[0]])+"). "+TIPS[keys[0]]]);
+ var rep={};m.forEach(function(t){var n=t.n.toLowerCase().trim();if(n&&!CATS[t.c])(rep[n]=rep[n]||[]).push(t.a)});
+ Object.keys(rep).forEach(function(n){var v=rep[n];if(v.length>=3){var tot=v.reduce(function(a,b){return a+b},0);A.push(["bad","You keep buying “"+n+"”: "+v.length+" times, "+R(tot)+" total. Halving this habit saves about "+R(tot/2)+" a month, or "+R(tot*6)+" over 12 months."])}});
+ var small=m.filter(function(t){return !CATS[t.c]&&t.a<100});
+ if(small.length>=5){var st=small.reduce(function(a,t){return a+t.a},0);A.push(["","Small ‘want’ purchases add up: "+small.length+" under R100 totalling "+R(st)+". They don’t feel big, but they are."])}
+ var bw=m.filter(function(t){return !CATS[t.c]}).sort(function(a,b){return b.a-a.a})[0];
+ if(bw&&bw.a>=Math.max(200,inc*0.08))A.push(["","Your biggest non-essential purchase was "+R(bw.a)+" on “"+esc(bw.n||bw.c)+"”. Ask yourself if it was worth it, and set a limit next time."]);
+ if(inc&&m.length&&inc-sp<inc*0.1&&sp<=inc)A.push(["","You’re saving under 10% this month. Aim for 20%: "+R(inc*0.2)+" set aside as soon as you’re paid."]);
+ if(left>0&&dl>0&&inc)A.push(["ok","Safe to spend: about "+R(left/dl)+" per day. Staying under this keeps you on track."]);
+ extra(A,by);$("adv").innerHTML=A.map(function(a){return "<div class='tip "+a[0]+"'>"+a[1]+"</div>"}).join("");
+ // list
+ var all=S.tx.slice().sort(function(a,b){return b.d<a.d?-1:1}).slice(0,50);
+ $("list").innerHTML=all.length?all.map(function(t){return "<div class='tx'><div style='display:flex;align-items:center;min-width:0'>"+(t.p?"<img src='"+t.p+"' alt='Receipt'>":"")+"<div><div>"+esc(t.n||t.c)+"</div><div class='mu'>"+t.d+" · "+esc(t.c)+"</div></div></div><div style='white-space:nowrap'><b>-"+R(t.a)+"</b> <button class='g' data-id='"+t.id+"' aria-label='Delete'>✕</button></div></div>"}).join(""):"<span class='mu'>No purchases yet.</span>";
+ [].forEach.call($("list").querySelectorAll("button"),function(b){b.onclick=function(){S.tx=S.tx.filter(function(t){return t.id!=b.dataset.id});sv();render()}});
+}
+function applyRec(){var n=new Date();S.rec.forEach(function(r){var k=ym+":"+r.id;if(!S.done[k]&&n.getDate()>=r.day){S.done[k]=1;S.tx.push({id:Date.now()+Math.floor(Math.random()*1e9),d:ym+"-"+("0"+r.day).slice(-2),a:r.a,n:r.n,c:r.c,p:""})}})}
+function extra(A,by){
+ var now=new Date(),td=now.toISOString().slice(0,10);
+ Object.keys(S.bud).forEach(function(k){var b=S.bud[k],v=by[k]||0;if(v>b)A.push(["bad",k+" is over budget by "+R(v-b)+"."]);else if(v>=b*0.8)A.push(["","Careful: "+k+" is at "+Math.round(v/b*100)+"% of its "+R(b)+" budget."])});
+ var wd={};S.tx.forEach(function(t){if(!CATS[t.c])wd[t.d]=1});
+ var st=0,d=new Date();while(st<60&&!wd[d.toISOString().slice(0,10)]){st++;d.setDate(d.getDate()-1)}
+ if(S.tx.length&&st>=2)A.push(["ok","🔥 "+st+"-day streak with no ‘want’ spending. Keep going!"]);
+ function wk(a,b){var x=0;S.tx.forEach(function(t){var n=(new Date(td)-new Date(t.d))/864e5;if(n>=a&&n<b)x+=t.a});return x}
+ var w1=wk(0,7),w0=wk(7,14);
+ if(w1||w0)A.push(["","Weekly summary: "+R(w1)+" in the last 7 days"+(w0?(w1>w0?", up "+R(w1-w0)+" from the week before.":", down "+R(w0-w1)+" from the week before. Nice."):".")]);
+ $("bl").innerHTML=Object.keys(S.bud).map(function(k){return "<span class='tag'>"+esc(k)+" "+R(S.bud[k])+"</span> "}).join("");
+ $("rl").innerHTML=S.rec.map(function(r){return "<div class='tx'><div>"+esc(r.n)+" <span class='mu'>· "+esc(r.c)+" · day "+r.day+"</span></div><div><b>"+R(r.a)+"</b> <button class='g' data-r='"+r.id+"'>✕</button></div></div>"}).join("");
+ [].forEach.call($("rl").querySelectorAll("button"),function(b){b.onclick=function(){S.rec=S.rec.filter(function(r){return r.id!=b.dataset.r});sv();render()}});
+ var ms=[],i;for(i=5;i>=0;i--){var x=new Date(now.getFullYear(),now.getMonth()-i,1),k=x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2);ms.push([k,S.tx.filter(function(t){return t.d.slice(0,7)==k}).reduce(function(a,t){return a+t.a},0)])}
+ var mx=Math.max.apply(null,ms.map(function(x){return x[1]}).concat([1]));
+ $("tr").innerHTML=ms.map(function(x){return "<div style='flex:1;text-align:center'><div style='height:90px;display:flex;align-items:flex-end'><div style='width:100%;height:"+(x[1]/mx*100)+"%;background:var(--ac);border-radius:4px 4px 0 0'></div></div><div class='mu'>"+x[0].slice(5)+"</div><div style='font-size:.7rem'>"+R(x[1])+"</div></div>"}).join("");
+}
+function thumb(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas"),s=120/Math.max(im.width,im.height);c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.6))};im.onerror=function(){cb("")};im.src=r.result};r.onerror=function(){cb("")};r.readAsDataURL(f)}
+function init(){
+ ld();applyRec();$("cat").innerHTML=Object.keys(CATS).map(function(k){return "<option>"+k+"</option>"}).join("");
+ $("bc").innerHTML=$("rcat").innerHTML=$("cat").innerHTML;$("inc").value=S.inc||"";$("gn").value=S.gn||"";$("gt").value=S.gt||"";$("gs").value=S.gs||"";
+ [["inc","inc"],["gn","gn"],["gt","gt"],["gs","gs"]].forEach(function(p){$(p[0]).oninput=function(){S[p[1]]=this.value;sv();render()}});
+ $("add").onclick=function(){var a=parseFloat($("amt").value);if(!(a>0)){$("amt").focus();return}
+  var go=function(p){S.tx.push({id:Date.now(),d:new Date().toISOString().slice(0,10),a:a,n:$("note").value,c:$("cat").value,p:p||""});sv();$("amt").value="";$("note").value="";$("rc").value="";render()};
+  var f=$("rc").files[0];f?thumb(f,go):go()};
+ $("af").onclick=function(){var a=parseFloat($("afa").value),sp=mt().reduce(function(s,t){return s+t.a},0),left=(+S.inc||0)-sp,n=new Date(),dl=new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-n.getDate()+1,o;if(!(a>0))return;
+ if(!(+S.inc>0))o="Set your income first so I can check.";
+ else if(a>left)o="❌ Not this month: it’s "+R(a-left)+" more than you have left.";
+ else{var rest=left-a;o=(a>left*0.5?"⚠️ You can afford it, but it uses "+Math.round(a/left*100)+"% of what’s left. ":"✅ You can afford it. ")+"After buying you’d have "+R(rest)+" (about "+R(rest/dl)+" a day).";if(+S.gt>+S.gs)o+=" That money could instead go towards "+(S.gn||"your goal")+"."}
+ $("afr").textContent=o};
+$("bs").onclick=function(){var v=parseFloat($("bv").value);if(v>0)S.bud[$("bc").value]=v;else delete S.bud[$("bc").value];sv();render()};
+$("ra").onclick=function(){var a=parseFloat($("ram").value),d=parseInt($("rd").value)||1;if(!(a>0))return;S.rec.push({id:Date.now(),n:$("rn").value||$("rcat").value,a:a,c:$("rcat").value,day:Math.min(28,Math.max(1,d))});$("rn").value="";$("ram").value="";applyRec();sv();render()};
+$("ex").onclick=function(){var t=$("csv");t.style.display="block";t.value="date,amount,category,note\n"+S.tx.map(function(x){return [x.d,x.a,x.c,'"'+String(x.n).replace(/"/g,'""')+'"'].join(",")}).join("\n");t.select()};
+$("clr").onclick=function(){if(confirm("Delete all your data?")){S={inc:0,gn:"",gt:0,gs:0,tx:[],bud:{},rec:[],done:{}};sv();init()}};
+ render()}
+init();
+</script></body></html>
