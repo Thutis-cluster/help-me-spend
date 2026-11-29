@@ -23,6 +23,7 @@ label{font-size:.8rem;color:var(--mu);display:block;margin-bottom:3px}
 .tx{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--bd);align-items:center}
 .tx img{width:34px;height:34px;object-fit:cover;border-radius:6px;margin-right:8px}
 .tag{font-size:.7rem;padding:1px 6px;border-radius:8px;border:1px solid var(--bd);color:var(--mu)}
+.rl{display:flex;justify-content:space-between;gap:8px}.dash{border-top:2px dashed var(--mu);margin:8px 0}
 textarea{width:100%;height:120px;display:none;margin-top:8px;font:12px monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px}
 </style></head><body><main>
 <h1>💸 Help Me Spend</h1>
@@ -37,10 +38,12 @@ textarea{width:100%;height:120px;display:none;margin-top:8px;font:12px monospace
 <div class="mu" id="sub"></div><div class="bar"><i id="bar" style="width:0"></i></div>
 <div class="mu" id="goalTxt"></div></div>
 
+<div class="card" id="plan" style="display:none"></div>
 <div class="card"><h2>Add a purchase</h2>
 <div class="row"><div><label>Amount (R)</label><input id="amt" type="number" inputmode="decimal" min="0" step="0.01"></div>
 <div><label>What was it? (e.g. Uber, Woolies)</label><input id="note"></div>
 <div><label>Category</label><select id="cat"></select></div></div>
+<div style="margin-top:8px"><label>Items on the receipt, one per line with its price (optional)</label><textarea id="it" style="display:block;height:90px;font:inherit" placeholder="Chocolate 25&#10;Bread 18&#10;Milk 32"></textarea></div>
 <div class="row" style="margin-top:8px"><div><label>Receipt photo (optional)</label><input id="rc" type="file" accept="image/*" capture="environment"></div>
 <div style="align-self:end"><button id="add">Add &amp; deduct</button></div></div>
 <div class="mu" style="margin-top:6px">Tip: snap the receipt, then type the total. Photos stay on your device.</div></div>
@@ -53,6 +56,7 @@ textarea{width:100%;height:120px;display:none;margin-top:8px;font:12px monospace
 <div class="card"><h2>Last 6 months</h2><div id="tr" style="display:flex;gap:6px"></div></div>
 <div class="card"><h2>History</h2><div id="list"></div>
 <div style="margin-top:10px"><button id="ex">Export CSV</button> <button class="g" id="clr">Clear all data</button><textarea id="csv" readonly></textarea></div></div>
+<div class="card" id="rcpt" style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem"></div>
 <div class="mu" style="text-align:center;padding-bottom:20px">Your data is saved only in this browser.</div>
 </main>
 <script>
@@ -76,6 +80,7 @@ function render(){
  if(gt){var pc=Math.min(100,gs/gt*100);gtxt="🎯 "+(S.gn||"Goal")+": "+R(gs)+" of "+R(gt)+" ("+Math.round(pc)+"%)";
   var ms=Math.max(0,left);if(ms>0&&gs<gt)gtxt+=" · saving what’s left this month would get you there in about "+Math.ceil((gt-gs)/ms)+" month(s)."}
  $("goalTxt").textContent=gtxt;
+ var pl=$("plan");if(inc>0){var sv20=inc*0.2;pl.style.display="block";pl.innerHTML="<h2>Your savings plan</h2><div class='mu'>A simple 50/30/20 split of your "+R(inc)+" income:</div><div class='tip ok'>Needs (rent, food, transport, bills): up to <b>"+R(inc*0.5)+"</b></div><div class='tip'>Wants (treats, eating out, fun): up to <b>"+R(inc*0.3)+"</b></div><div class='tip ok'>Savings: set aside <b>"+R(sv20)+"</b> as soon as you’re paid, before spending anything.</div>"+(gt>gs?"<div class='tip'>At "+R(sv20)+" a month, "+esc(S.gn||"your goal")+" is about "+Math.ceil((gt-gs)/sv20)+" month(s) away.</div>":"<div class='mu'>Add a goal above to see how long it will take.</div>")+"<div class='mu'>Tip: move your savings to a separate account on payday so you can’t spend it.</div>"}else pl.style.display="none";
  // categories
  var by={};m.forEach(function(t){by[t.c]=(by[t.c]||0)+t.a});
  var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
@@ -105,6 +110,13 @@ function applyRec(){var n=new Date();S.rec.forEach(function(r){var k=ym+":"+r.id
 function extra(A,by){
  var now=new Date(),td=now.toISOString().slice(0,10);
  Object.keys(S.bud).forEach(function(k){var b=S.bud[k],v=by[k]||0;if(v>b)A.push(["bad",k+" is over budget by "+R(v-b)+"."]);else if(v>=b*0.8)A.push(["","Careful: "+k+" is at "+Math.round(v/b*100)+"% of its "+R(b)+" budget."])});
+ var im={},ic={},tot=0,TR=/choc|sweet|candy|chips|cooldrink|coke|fanta|sprite|energy|ice ?cream|biscuit|cookie|cake|beer|wine|cider|whisky|vodka|cigar|vape|takeaway|pizza|burger/;
+ mt().forEach(function(t){(t.i||[]).forEach(function(x){im[x.n]=(im[x.n]||0)+x.a;ic[x.n]=(ic[x.n]||0)+1;tot+=x.a})});
+ var ik=Object.keys(im).sort(function(a,b){return im[b]-im[a]});
+ if(ik.length){var top=ik[0];A.push(["bad","Your top item this month is “"+esc(top)+"”: "+R(im[top])+" over "+ic[top]+" purchase(s), "+Math.round(im[top]/tot*100)+"% of your itemised spending."+(ic[top]>1?" Buying it half as often saves about "+R(im[top]/2)+" a month.":"")]);
+  if(ik[1])A.push(["","Next biggest: “"+esc(ik[1])+"” ("+R(im[ik[1]])+")"+(ik[2]?" and “"+esc(ik[2])+"” ("+R(im[ik[2]])+")":"")+"."]);
+  var tr=0,tn=[];ik.forEach(function(k){if(TR.test(k)){tr+=im[k];tn.push(esc(k))}});
+  if(tr>0)A.push(["","Treats and snacks ("+tn.slice(0,3).join(", ")+") cost you "+R(tr)+" this month. Set a weekly treat limit and save the rest."])}
  var wd={};S.tx.forEach(function(t){if(!CATS[t.c])wd[t.d]=1});
  var st=0,d=new Date();while(st<60&&!wd[d.toISOString().slice(0,10)]){st++;d.setDate(d.getDate()-1)}
  if(S.tx.length&&st>=2)A.push(["ok","🔥 "+st+"-day streak with no ‘want’ spending. Keep going!"]);
@@ -114,17 +126,24 @@ function extra(A,by){
  $("bl").innerHTML=Object.keys(S.bud).map(function(k){return "<span class='tag'>"+esc(k)+" "+R(S.bud[k])+"</span> "}).join("");
  $("rl").innerHTML=S.rec.map(function(r){return "<div class='tx'><div>"+esc(r.n)+" <span class='mu'>· "+esc(r.c)+" · day "+r.day+"</span></div><div><b>"+R(r.a)+"</b> <button class='g' data-r='"+r.id+"'>✕</button></div></div>"}).join("");
  [].forEach.call($("rl").querySelectorAll("button"),function(b){b.onclick=function(){S.rec=S.rec.filter(function(r){return r.id!=b.dataset.r});sv();render()}});
+ var m2=mt().slice().sort(function(a,b){return a.d<b.d?-1:1}),sp2=0,h="<div style='text-align:center'><b>HELP ME SPEND</b><br>"+ym+" · RECEIPT</div><div class='dash'></div>";
+ m2.forEach(function(t){sp2+=t.a;h+="<div class='rl'><span>"+t.d.slice(5)+" "+esc(t.n||t.c)+"</span><b>"+R(t.a)+"</b></div>";(t.i||[]).forEach(function(x){h+="<div class='rl mu'><span>&nbsp;&nbsp;- "+esc(x.n)+"</span><span>"+R(x.a)+"</span></div>"});h+="<div class='mu'>&nbsp;&nbsp;["+esc(t.c)+"]</div>"});
+ var inc2=+S.inc||0;
+ if(!m2.length)h+="<div class='mu'>No purchases yet.</div>";
+ h+="<div class='dash'></div><div class='rl'><span>TOTAL SPENT</span><b>"+R(sp2)+"</b></div><div class='rl'><span>INCOME</span><span>"+R(inc2)+"</span></div><div class='rl'><span>BALANCE</span><b style='color:"+(inc2-sp2<0?"var(--wn)":"var(--ac)")+"'>"+(inc2-sp2<0?"-":"")+R(Math.abs(inc2-sp2))+"</b></div><div class='dash'></div><div style='text-align:center' class='mu'>Thank you for tracking!</div>";
+ $("rcpt").innerHTML=h;
  var ms=[],i;for(i=5;i>=0;i--){var x=new Date(now.getFullYear(),now.getMonth()-i,1),k=x.getFullYear()+"-"+("0"+(x.getMonth()+1)).slice(-2);ms.push([k,S.tx.filter(function(t){return t.d.slice(0,7)==k}).reduce(function(a,t){return a+t.a},0)])}
  var mx=Math.max.apply(null,ms.map(function(x){return x[1]}).concat([1]));
  $("tr").innerHTML=ms.map(function(x){return "<div style='flex:1;text-align:center'><div style='height:90px;display:flex;align-items:flex-end'><div style='width:100%;height:"+(x[1]/mx*100)+"%;background:var(--ac);border-radius:4px 4px 0 0'></div></div><div class='mu'>"+x[0].slice(5)+"</div><div style='font-size:.7rem'>"+R(x[1])+"</div></div>"}).join("");
 }
+function parseItems(s){return s.split("\n").map(function(l){var m=l.trim().match(/^(.+?)[\s:–-]*R?\s*(\d+(?:[.,]\d{1,2})?)$/i);return m?{n:m[1].trim().toLowerCase(),a:parseFloat(m[2].replace(",","."))}:null}).filter(Boolean)}
 function thumb(f,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas"),s=120/Math.max(im.width,im.height);c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.6))};im.onerror=function(){cb("")};im.src=r.result};r.onerror=function(){cb("")};r.readAsDataURL(f)}
 function init(){
  ld();applyRec();$("cat").innerHTML=Object.keys(CATS).map(function(k){return "<option>"+k+"</option>"}).join("");
  $("bc").innerHTML=$("rcat").innerHTML=$("cat").innerHTML;$("inc").value=S.inc||"";$("gn").value=S.gn||"";$("gt").value=S.gt||"";$("gs").value=S.gs||"";
  [["inc","inc"],["gn","gn"],["gt","gt"],["gs","gs"]].forEach(function(p){$(p[0]).oninput=function(){S[p[1]]=this.value;sv();render()}});
- $("add").onclick=function(){var a=parseFloat($("amt").value);if(!(a>0)){$("amt").focus();return}
-  var go=function(p){S.tx.push({id:Date.now(),d:new Date().toISOString().slice(0,10),a:a,n:$("note").value,c:$("cat").value,p:p||""});sv();$("amt").value="";$("note").value="";$("rc").value="";render()};
+ $("add").onclick=function(){var it=parseItems($("it").value),a=parseFloat($("amt").value);if(!(a>0)&&it.length)a=it.reduce(function(s,x){return s+x.a},0);if(!(a>0)){$("amt").focus();return}
+  var go=function(p){S.tx.push({id:Date.now(),d:new Date().toISOString().slice(0,10),a:a,n:$("note").value,c:$("cat").value,i:it,p:p||""});sv();$("it").value="";$("amt").value="";$("note").value="";$("rc").value="";render()};
   var f=$("rc").files[0];f?thumb(f,go):go()};
  $("af").onclick=function(){var a=parseFloat($("afa").value),sp=mt().reduce(function(s,t){return s+t.a},0),left=(+S.inc||0)-sp,n=new Date(),dl=new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-n.getDate()+1,o;if(!(a>0))return;
  if(!(+S.inc>0))o="Set your income first so I can check.";
